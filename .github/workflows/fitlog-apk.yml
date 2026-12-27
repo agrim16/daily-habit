@@ -4,6 +4,8 @@ on:
     branches: [fitlog]
     paths: ['fitlog/**', '.github/workflows/fitlog-apk.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,7 +22,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Prepare persistent signing key if configured
+        env:
+          KEYSTORE_B64: ${{ secrets.FITLOG_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.FITLOG_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/fitlog.jks"
+            echo "FITLOG_KEYSTORE_PATH=$RUNNER_TEMP/fitlog.jks" >> "$GITHUB_ENV"
+            echo "FITLOG_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          fi
+      - name: Build APK
         working-directory: fitlog
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
@@ -28,3 +40,15 @@ jobs:
           name: FitLog-APK
           path: fitlog/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Publish signed update
+        if: env.FITLOG_KEYSTORE_PATH != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="fitlog-v1.1"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release already exists; bump version and tag for new updates."
+          else
+            cp fitlog/app/build/outputs/apk/debug/app-debug.apk FitLog.apk
+            gh release create "$TAG" FitLog.apk --target "$GITHUB_SHA" --title "FitLog 1.1" --notes "Improved interface, previous exercise loads, progression history and update settings."
+          fi
