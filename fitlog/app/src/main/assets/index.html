@@ -2,8 +2,21 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10151e"><title>FitLog</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#10151e;color:#eef3fa;font:15px system-ui,sans-serif}main{max-width:720px;margin:auto;padding:20px 16px 100px}h1,h2,h3,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:23px;margin:16px 0 8px}h3{font-size:17px}p,.muted{color:#a9b6c8;line-height:1.5}.brand{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}.logo{font-size:24px;font-weight:800;letter-spacing:-1px}.accent{color:#9ee8bb}.panel,.exercise{background:#1a2330;border:1px solid #303d4e;border-radius:18px;padding:16px;margin:12px 0}.hero{background:linear-gradient(130deg,#193e36,#1a2330)}.days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0}.days button{padding:10px 0;font-size:12px;background:#202b39}.days .active,button.primary{background:#a1edbe;color:#10271c}.bar{height:7px;border-radius:8px;background:#354354;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;background:#a1edbe}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.exercise{padding:14px}.sets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.sets label{display:flex;align-items:center;gap:5px;background:#253243;padding:7px 10px;border-radius:10px;font-size:13px}.sets input{accent-color:#a1edbe;width:17px;height:17px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}label{display:block;color:#c7d3e3;font-size:13px}input,textarea,select{width:100%;border:1px solid #3b4b60;background:#111a25;color:#fff;border-radius:9px;padding:10px;font:inherit;margin-top:5px}button{border:0;border-radius:10px;background:#2a384a;color:#eaf1fb;padding:10px 14px;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #a1edbe}nav{position:fixed;bottom:0;left:0;right:0;background:#192330;border-top:1px solid #354354;display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}nav button{flex:1;max-width:190px;background:transparent;color:#a9b6c8;font-size:14px}nav button.active{color:#a1edbe;font-weight:700}.small{font-size:13px}.pill{font-size:12px;border-radius:20px;background:#2a384a;padding:5px 9px;color:#c6d6e9}.entry{border-bottom:1px solid #354354;padding:12px 0}.entry:last-child{border:0}.danger{color:#ffb4b4}.full{width:100%;margin-top:12px}textarea{min-height:70px}.chart{width:100%;height:100px}.check{display:flex;align-items:center;gap:8px;margin-top:12px}.check input{width:20px;height:20px;accent-color:#a1edbe;margin:0} [hidden]{display:none!important}
-</style></head><body><main><header class="brand"><div class="logo">Fit<span class="accent">Log</span></div><span class="pill">Workout tracker</span></header>
-<section id="work"></section><section id="log" hidden></section><section id="history" hidden></section></main>
+
+/* FitLog 1.1 */
+body{background:#0d131b;color:#f2f5fa;font-size:16px}main{padding-top:calc(20px + env(safe-area-inset-top));max-width:680px}
+.brand{margin-bottom:18px}.logo{font-size:28px}.panel,.exercise{background:#18222e;border-color:#2d3c4d;border-radius:20px}
+.hero{background:linear-gradient(125deg,#205443,#172b31);border-color:#39745d;padding:22px}
+.hero h2{font-size:32px;margin:4px 0}.hero p,.hero .small{color:#c4e8d7}
+.days{gap:6px}.days button{border-radius:12px;padding:13px 0}.exercise{padding:17px;box-shadow:0 4px 12px #0002}
+.sets label{border:1px solid #3a4b5d}.sets label:has(input:checked){background:#254b3c;border-color:#82cfa2;color:#c8f7da}
+nav{background:#16212d;box-shadow:0 -5px 20px #0003;padding-top:10px}nav button{padding:12px 5px;border-radius:12px}nav button.active{background:#233c35}
+.prev{margin-top:10px;padding:9px 12px;border-radius:10px;background:#213b35;color:#b6e9c9;font-size:13px;line-height:1.5}
+.section-label{font-size:13px;letter-spacing:1.3px;text-transform:uppercase;color:#a9b6c8;margin:20px 0 8px}
+.histline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #334355}
+input,select,textarea{font-size:16px}button.primary{font-weight:700}
+</style></head><body><main><header class="brand"><div class="logo">Fit<span class="accent">Log</span></div><button id="settingsBtn" aria-label="Settings">Settings</button></header>
+<section id="work"></section><section id="log" hidden></section><section id="history" hidden></section><section id="settings" hidden></section></main>
 <nav><button data-tab="work">Workout</button><button data-tab="log">Body log</button><button data-tab="history">History</button></nav>
 <script>
 const E=(name,n,reps)=>({name,n,reps});
@@ -30,11 +43,19 @@ function session(){let k=date(chosen);return state.sessions[k]||(state.sessions[
 function shift(i){let d=new Date(chosen);d.setDate(d.getDate()-dayIndex(d)+i);chosen=d;renderWork()}
 function progress(){let p=plan[dayIndex(chosen)],s=session(),total=p.ex.reduce((a,e)=>a+e.n,0)+1,done=Object.values(s.sets).filter(Boolean).length+(s.cardio?1:0);return [done,total]}
 function updateProgress(){let [a,b]=progress();$('count').textContent=a+' / '+b+' completed';$('fill').style.width=Math.min(100,a/b*100)+'%'}
+function previous(exercise, before){
+  const keys=Object.keys(state.sessions).filter(k=>k<before).sort().reverse();
+  for(const k of keys){const s=state.sessions[k],p=plan[s.day];if(!p)continue;
+    const j=p.ex.findIndex(e=>e.name===exercise);if(j<0)continue;
+    const kg=s.loads[j+'-kg'],reps=s.loads[j+'-reps'];if(kg||reps)return {date:k,kg,reps};
+  }return null;
+}
+function prevLine(e){const p=previous(e.name,date(chosen));return p?'<div class="prev">Last logged · '+esc(p.date)+'<br>'+esc(p.kg?p.kg+' kg':'')+(p.reps?' · '+esc(p.reps):'')+'</div>':''}
 function renderWork(){
 let i=dayIndex(chosen),p=plan[i],s=session(),mon=new Date(chosen);mon.setDate(mon.getDate()-i);
 $('work').innerHTML='<div class="row"><span class="muted small">'+esc(date(chosen))+(date(chosen)===today()?' · Today':'')+'</span><button id="now">Today</button></div><div class="days">'+plan.map((v,j)=>'<button data-day="'+j+'" class="'+(j===i?'active':'')+'">'+v.day+'</button>').join('')+'</div><div class="panel hero"><p class="small">Daily plan</p><h2>'+p.title+'</h2><p>'+p.cardio+'</p><div class="bar"><i id="fill"></i></div><span id="count" class="small"></span></div>'+
 (p.ex.length?'<h3>Strength exercises</h3>':'<p>Recovery day. Keep movement relaxed.</p>')+
-p.ex.map((e,j)=>'<div class="exercise"><div class="row"><h3>'+e.name+'</h3><span class="pill">'+e.n+' × '+e.reps+'</span></div><div class="sets">'+Array.from({length:e.n},(_,k)=>{let key=j+'-'+k;return '<label><input type="checkbox" data-set="'+key+'" '+(s.sets[key]?'checked':'')+'>Set '+(k+1)+'</label>'}).join('')+'</div><div class="fields"><label>Load (kg, optional)<input type="number" min="0" step="0.5" inputmode="decimal" data-load="'+j+'-kg" value="'+esc(s.loads[j+'-kg'])+'" placeholder="kg"></label><label>Actual reps / seconds<input type="text" data-load="'+j+'-reps" value="'+esc(s.loads[j+'-reps'])+'" placeholder="e.g. 10, 10, 9"></label></div></div>').join('')+
+p.ex.map((e,j)=>'<div class="exercise"><div class="row"><h3>'+e.name+'</h3><span class="pill">'+e.n+' × '+e.reps+'</span></div>'+prevLine(e)+'<div class="sets">'+Array.from({length:e.n},(_,k)=>{let key=j+'-'+k;return '<label><input type="checkbox" data-set="'+key+'" '+(s.sets[key]?'checked':'')+'>Set '+(k+1)+'</label>'}).join('')+'</div><div class="fields"><label>Load (kg, optional)<input type="number" min="0" step="0.5" inputmode="decimal" data-load="'+j+'-kg" value="'+esc(s.loads[j+'-kg'])+'" placeholder="kg"></label><label>Actual reps / seconds<input type="text" data-load="'+j+'-reps" value="'+esc(s.loads[j+'-reps'])+'" placeholder="e.g. 10, 10, 9"></label></div></div>').join('')+
 '<div class="panel"><h3>Cardio</h3><p>'+p.cardio+'</p><label class="check"><input id="cardio" type="checkbox" '+(s.cardio?'checked':'')+'>Completed</label></div><p class="small">Changes save automatically on this device.</p>';
 document.querySelectorAll('[data-day]').forEach(b=>b.onclick=()=>shift(+b.dataset.day));
 $('now').onclick=()=>{chosen=new Date();chosen.setHours(12,0,0,0);renderWork()};
@@ -51,11 +72,30 @@ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('De
 }
 function renderHistory(){
 let keys=Object.keys(state.sessions).filter(k=>{let s=state.sessions[k];return s.cardio||Object.values(s.sets).some(Boolean)||Object.values(s.loads).some(Boolean)}).sort().reverse();
-$('history').innerHTML='<h1>Workout history</h1><p>Sessions saved on this device.</p>'+(keys.length?keys.map(k=>{let s=state.sessions[k],p=plan[s.day],n=Object.values(s.sets).filter(Boolean).length,total=p.ex.reduce((a,e)=>a+e.n,0);return '<div class="panel"><div class="row"><h3>'+p.title+'</h3><span class="pill">'+k+'</span></div><p>'+n+'/'+total+' sets · Cardio '+(s.cardio?'done':'not checked')+'</p>'+p.ex.map((e,j)=>{let l=s.loads[j+'-kg'],r=s.loads[j+'-reps'];return l||r?'<p class="small">'+e.name+': '+esc(l?l+' kg ':'')+esc(r)+'</p>':''}).join('')+'<button data-open="'+k+'" class="full">Open session</button></div>'}).join(''):'<div class="panel">No workouts logged yet.</div>');
+$('history').innerHTML='<h1>Workout history</h1><p>Sessions saved on this device.</p><div class="panel"><h3>Progressive overload</h3><p class="small">Compare your logged loads and reps by exercise.</p><select id="exerciseSelect"></select><div id="trend"></div></div>'+(keys.length?keys.map(k=>{let s=state.sessions[k],p=plan[s.day],n=Object.values(s.sets).filter(Boolean).length,total=p.ex.reduce((a,e)=>a+e.n,0);return '<div class="panel"><div class="row"><h3>'+p.title+'</h3><span class="pill">'+k+'</span></div><p>'+n+'/'+total+' sets · Cardio '+(s.cardio?'done':'not checked')+'</p>'+p.ex.map((e,j)=>{let l=s.loads[j+'-kg'],r=s.loads[j+'-reps'];return l||r?'<p class="small">'+e.name+': '+esc(l?l+' kg ':'')+esc(r)+'</p>':''}).join('')+'<button data-open="'+k+'" class="full">Open session</button></div>'}).join(''):'<div class="panel">No workouts logged yet.</div>');
+const names=[...new Set(plan.flatMap(p=>p.ex.map(e=>e.name)))].sort();
+$('exerciseSelect').innerHTML=names.map(n=>'<option>'+esc(n)+'</option>').join('');
+function trend(){let name=$('exerciseSelect').value;let rows=[];
+for(const k of Object.keys(state.sessions).sort().reverse()){const ss=state.sessions[k],p=plan[ss.day];if(!p)continue;let j=p.ex.findIndex(e=>e.name===name);if(j<0)continue;let kg=ss.loads[j+'-kg'],reps=ss.loads[j+'-reps'];if(kg||reps)rows.push('<div class="histline"><span>'+esc(k)+'</span><b>'+esc(kg?kg+' kg':'')+'</b><span>'+esc(reps||'')+'</span></div>')}
+$('trend').innerHTML=rows.length?rows.join(''):'<p class="small">No loads or reps logged for this exercise yet.</p>'}
+$('exerciseSelect').onchange=trend;trend();
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{chosen=new Date(b.dataset.open+'T12:00:00');tab('work')});
 }
-function tab(t){['work','log','history'].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='work')renderWork();if(t==='log')renderLog();if(t==='history')renderHistory();window.scrollTo(0,0)}
+function tab(t){['work','log','history','settings'].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='work')renderWork();if(t==='log')renderLog();if(t==='history')renderHistory();if(t==='settings')renderSettings();window.scrollTo(0,0)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+const releases='https://github.com/agrim16/daily-habit/releases';
+const currentVersion='1.1';
+function newer(a,b){let x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
+function renderSettings(){
+$('settings').innerHTML='<h1>Settings</h1><div class="panel"><h3>App updates</h3><p class="small">Installed version '+currentVersion+'</p><button id="checkUpdate" class="primary full">Check for updates</button><p id="updateStatus" class="small" style="margin-top:10px"></p><button id="openReleases" class="full">Open releases</button></div><div class="panel"><h3>Data storage</h3><p>Workout and body logs are stored on this device. Clearing app data or uninstalling may erase them.</p></div>';
+$('openReleases').onclick=()=>{location.href=releases};
+$('checkUpdate').onclick=async()=>{let el=$('updateStatus');el.textContent='Checking GitHub…';
+try{let r=await fetch('https://api.github.com/repos/agrim16/daily-habit/releases?per_page=100');if(!r.ok)throw Error('network');let list=await r.json();let matches=list.filter(v=>!v.draft&&!v.prerelease&&/^fitlog-v[0-9]+(\.[0-9]+)*$/.test(v.tag_name)).sort((a,b)=>newer(a.tag_name.slice(8),b.tag_name.slice(8))?-1:1);
+if(!matches.length){el.textContent='No published FitLog releases yet.';return}
+let v=matches[0].tag_name.slice(8);if(newer(v,currentVersion)){el.innerHTML='Update '+esc(v)+' available. <a style="color:#a1edbe" href="'+releases+'/tag/'+encodeURIComponent(matches[0].tag_name)+'">Open release to install</a>'}else el.textContent='No newer release found.';
+}catch(e){el.textContent='Could not check for updates. Try again or open releases.'}};
+}
+$('settingsBtn').onclick=()=>tab('settings');
 window.fitlogBack=()=>{if(!$('work').hidden)return false;tab('work');return true};
 tab('work');
 </script></body></html>
