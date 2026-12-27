@@ -16,8 +16,8 @@ nav{background:#16212d;box-shadow:0 -5px 20px #0003;padding-top:10px}nav button{
 .histline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #334355}
 input,select,textarea{font-size:16px}button.primary{font-weight:700}
 </style></head><body><main><header class="brand"><div class="logo">Fit<span class="accent">Log</span></div><button id="settingsBtn" aria-label="Settings">Settings</button></header>
-<section id="work"></section><section id="log" hidden></section><section id="history" hidden></section><section id="settings" hidden></section></main>
-<nav><button data-tab="work">Workout</button><button data-tab="log">Body log</button><button data-tab="history">History</button></nav>
+<section id="work"></section><section id="log" hidden></section><section id="history" hidden></section><section id="settings" hidden></section><section id="profile" hidden></section></main>
+<nav><button data-tab="profile">Profile</button><button data-tab="work">Workout</button><button data-tab="log">Body log</button><button data-tab="history">History</button></nav>
 <script>
 const E=(name,n,reps)=>({name,n,reps});
 const plan=[
@@ -81,10 +81,10 @@ $('trend').innerHTML=rows.length?rows.join(''):'<p class="small">No loads or rep
 $('exerciseSelect').onchange=trend;trend();
 document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{chosen=new Date(b.dataset.open+'T12:00:00');tab('work')});
 }
-function tab(t){['work','log','history','settings'].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='work')renderWork();if(t==='log')renderLog();if(t==='history')renderHistory();if(t==='settings')renderSettings();window.scrollTo(0,0)}
+function tab(t){['work','log','history','settings','profile'].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='work')renderWork();if(t==='log')renderLog();if(t==='history')renderHistory();if(t==='settings')renderSettings();if(t==='profile')renderProfile();window.scrollTo(0,0)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 const releases='https://github.com/agrim16/daily-habit/releases';
-const currentVersion='1.1';
+const currentVersion='1.2';
 function newer(a,b){let x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 function renderSettings(){
 $('settings').innerHTML='<h1>Settings</h1><div class="panel"><h3>App updates</h3><p class="small">Installed version '+currentVersion+'</p><button id="checkUpdate" class="primary full">Check for updates</button><p id="updateStatus" class="small" style="margin-top:10px"></p><button id="openReleases" class="full">Open releases</button></div><div class="panel"><h3>Data storage</h3><p>Workout and body logs are stored on this device. Clearing app data or uninstalling may erase them.</p></div>';
@@ -96,6 +96,40 @@ let v=matches[0].tag_name.slice(8);if(newer(v,currentVersion)){el.innerHTML='Upd
 }catch(e){el.textContent='Could not check for updates. Try again or open releases.'}};
 }
 $('settingsBtn').onclick=()=>tab('settings');
+
+function latestMeasure(field){
+  return [...state.body].filter(v=>v[field] && Number(v[field])>0).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)[0]?.[field]||'';
+}
+function ageFrom(dob){
+  if(!dob)return '';
+  let b=new Date(dob+'T12:00:00'),n=new Date();
+  let a=n.getFullYear()-b.getFullYear();
+  if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))a--;
+  return Number.isFinite(a)&&a>=0?a:'';
+}
+function renderProfile(){
+  const p=state.profile||{},w=latestMeasure('weight'),h=latestMeasure('height');
+  const bmi=w&&h?(Number(w)/Math.pow(Number(h)/100,2)).toFixed(1):'—';
+  let start=new Date();start.setHours(12,0,0,0);start.setDate(start.getDate()-dayIndex(start));
+  let end=new Date(start);end.setDate(end.getDate()+7);
+  const keys=Object.keys(state.sessions).filter(k=>k>=date(start)&&k<date(end)&&Object.values(state.sessions[k].sets).some(Boolean));
+  const goal=Number(p.days)||3, count=keys.length, pct=Math.min(100,Math.round(count/goal*100));
+  const all=Object.values(state.sessions);
+  const strength=all.filter(v=>Object.values(v.sets).some(Boolean)).length;
+  $('profile').innerHTML='<h1>Profile</h1><div class="panel hero"><h2>'+esc(p.name||'My dashboard')+'</h2><p>'+(p.dob?'Age '+esc(ageFrom(p.dob)):'Add your date of birth below')+'</p><div class="fields"><div><p class="small">Latest weight</p><h2>'+esc(w||'—')+' kg</h2></div><div><p class="small">Latest height</p><h2>'+esc(h||'—')+' cm</h2></div></div><p>BMI: <b>'+bmi+'</b></p><p class="small">BMI is not a body-fat score. Teen growth requires age- and sex-specific clinical interpretation.</p></div>'+
+  '<div class="panel"><h3>Weekly consistency</h3><p>'+count+' of '+goal+' planned strength days with sets logged</p><div class="bar"><i style="width:'+pct+'%"></i></div><p class="small">'+pct+'% of weekly logging goal · '+strength+' total strength days logged</p><p class="small">A progress indicator, not a health score. Rest days are important.</p></div>'+
+  '<div class="panel"><h3>Fitness goal</h3><p>'+esc(p.goal||'Not set')+'</p><button id="viewHistory" class="full">View strength progression</button><button id="viewBody" class="full">View body log</button></div>'+
+  '<form id="profileForm" class="panel"><h3>Edit profile</h3><label>Nickname (optional)<input name="name" maxlength="60" value="'+esc(p.name)+'"></label><label>Date of birth (optional)<input name="dob" type="date" max="'+today()+'" value="'+esc(p.dob)+'"></label><p class="small">Age is calculated from your date of birth.</p><div class="fields"><label>Weight (kg)<input name="weight" type="number" min="1" max="400" step="0.1" value="'+esc(w)+'"></label><label>Height (cm)<input name="height" type="number" min="30" max="250" step="0.1" value="'+esc(h)+'"></label></div><label>Fitness goal<input name="goal" maxlength="150" placeholder="e.g. build strength and stamina" value="'+esc(p.goal)+'"></label><label>Weekly strength days goal (1–5)<input name="days" type="number" min="1" max="5" step="1" required value="'+goal+'"></label><button class="primary full">Save profile</button></form>';
+  $('viewHistory').onclick=()=>tab('history');$('viewBody').onclick=()=>tab('log');
+  $('profileForm').onsubmit=e=>{
+    e.preventDefault();let d=new FormData(e.target);
+    state.profile={name:d.get('name').trim(),dob:d.get('dob'),goal:d.get('goal').trim(),days:Number(d.get('days'))};
+    const nw=d.get('weight'),nh=d.get('height');
+    if((nw&&nw!==w)||(nh&&nh!==h))state.body.push({date:today(),weight:nw!==w?nw:'',height:nh!==h?nh:'',note:'Profile update',id:Date.now()});
+    save();renderProfile();
+  };
+}
+
 window.fitlogBack=()=>{if(!$('work').hidden)return false;tab('work');return true};
 tab('work');
 </script></body></html>
