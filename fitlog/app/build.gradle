@@ -6,7 +6,22 @@ android {
         applicationId 'com.fitlog.tracker'
         minSdk 24
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode 2
+        versionName '1.1'
+    }
+    signingConfigs {
+        if (System.getenv('FITLOG_KEYSTORE_PATH')) {
+            stable {
+                storeFile file(System.getenv('FITLOG_KEYSTORE_PATH'))
+                storePassword System.getenv('FITLOG_KEYSTORE_PASSWORD')
+                keyAlias 'fitlog'
+                keyPassword System.getenv('FITLOG_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (System.getenv('FITLOG_KEYSTORE_PATH')) signingConfig signingConfigs.stable
+        }
     }
 }
