@@ -15,6 +15,19 @@ nav{background:#16212d;box-shadow:0 -5px 20px #0003;padding-top:10px}nav button{
 .section-label{font-size:13px;letter-spacing:1.3px;text-transform:uppercase;color:#a9b6c8;margin:20px 0 8px}
 .histline{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #334355}
 input,select,textarea{font-size:16px}button.primary{font-weight:700}
+
+/* FitLog 1.4 components */
+.fl-set{background:#131e29;border:1px solid #34485a;border-radius:14px;padding:12px;margin-top:10px}
+.fl-setbottom{margin-top:8px;align-items:end}.fl-setbottom select{min-width:84px}.fl-done{display:flex;align-items:center;gap:7px;padding:8px}.fl-done input{width:19px;height:19px;accent-color:#9ee8bb;margin:0}
+.fl-status{font-size:12px;border-radius:18px;padding:5px 9px;background:#293847}.fl-status.good{background:#214a38;color:#b9f1ce}.fl-status.warn{background:#51372d;color:#ffd0a8}.fl-status.info{background:#263f51;color:#b8e3ff}.fl-status.neutral{color:#d0d9e5}
+.fl-tools{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.fl-tools button{font-size:12px;padding:8px 10px}
+.fl-guide,.fl-recommend{margin:10px 0;padding:11px;border-radius:12px;background:#20372f;color:#c9eed9;font-size:13px;line-height:1.5}.fl-guide button{margin:4px}
+.fl-timer{text-align:center;font-size:30px;font-weight:800;color:#a1edbe;padding:14px}
+.fl-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fl-metrics .panel{margin:4px 0;padding:12px;min-width:0}.fl-metrics h2{font-size:22px;overflow-wrap:anywhere}
+.fl-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px;text-align:center}.fl-calendar button,.fl-calendar span{padding:9px 0;font-size:13px}.fl-calendar .fl-week{color:#9eacbd;font-weight:700}.fl-calendar .fl-cal-done{background:#28523e;color:#c5f4d6;border:1px solid #4b956d}
+.fl-prev{margin-top:5px}.fl-set label{font-size:13px}.fl-set input,.fl-set select{min-width:0}
+@media(max-width:390px){.fl-metrics{grid-template-columns:1fr 1fr}.fl-set .fields{grid-template-columns:1fr 1fr;gap:6px}}
+
 </style></head><body><main><header class="brand"><div class="logo">Fit<span class="accent">Log</span></div><button id="settingsBtn" aria-label="Settings">Settings</button></header>
 <section id="work"></section><section id="log" hidden></section><section id="history" hidden></section><section id="settings" hidden></section><section id="profile" hidden></section></main>
 <nav><button data-tab="profile">Profile</button><button data-tab="work">Workout</button><button data-tab="log">Body log</button><button data-tab="history">History</button></nav>
