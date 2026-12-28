@@ -1,4 +1,7 @@
-# FitLog
+# FitLog 1.4.1
+
+Updated: set-level progressive overload, RIR tracking, rest timer, charts, PRs, calendar, volume analytics, exercise guidance and JSON backup/restore.
+
 A mobile-first workout dashboard and Android WebView app. The same HTML, CSS and JavaScript runs in both versions.
 
 ## Features
