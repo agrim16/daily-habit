@@ -40,9 +40,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="fitlog-v1.6.0"
+          cp fitlog/app/build/outputs/apk/debug/app-debug.apk FitLog.apk
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release already exists; bump version and tag for new updates."
+            gh release upload "$TAG" FitLog.apk --clobber
+            gh release edit "$TAG" --title "FitLog 1.6.0" --notes "Set-by-set progressive overload, RIR, rest timer, analytics, calendar, one-off rest-day rescheduling and native Android JSON backup export and restore, stable set logging without screen jumps, simplified settings. Automatically debug-signed; update compatibility with previous builds depends on signing key."
           else
-            cp fitlog/app/build/outputs/apk/debug/app-debug.apk FitLog.apk
             gh release create "$TAG" FitLog.apk --target "$GITHUB_SHA" --title "FitLog 1.6.0" --notes "Set-by-set progressive overload, RIR, rest timer, analytics, calendar, one-off rest-day rescheduling and native Android JSON backup export and restore, stable set logging without screen jumps, simplified settings. Automatically debug-signed; update compatibility with previous builds depends on signing key."
           fi
