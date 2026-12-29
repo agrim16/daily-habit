@@ -25,7 +25,7 @@ input,select,textarea{font-size:16px}button.primary{font-weight:700}
 .fl-timer{text-align:center;font-size:30px;font-weight:800;color:#a1edbe;padding:14px}
 .fl-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.fl-metrics .panel{margin:4px 0;padding:12px;min-width:0}.fl-metrics h2{font-size:22px;overflow-wrap:anywhere}
 .fl-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px;text-align:center}.fl-calendar button,.fl-calendar span{padding:9px 0;font-size:13px}.fl-calendar .fl-week{color:#9eacbd;font-weight:700}.fl-calendar .fl-cal-done{background:#28523e;color:#c5f4d6;border:1px solid #4b956d}
-.fl-prev{margin-top:5px}.fl-set{transition:border-color .16s ease,background .16s ease}.fl-set.is-done{border-color:#4b956d;background:#172b27}.fl-set label{font-size:13px}.fl-set input,.fl-set select{min-width:0}
+.fl-prev{margin-top:5px}.fl-modal{position:fixed;inset:0;z-index:20;background:#000b;display:flex;align-items:center;justify-content:center;padding:20px}.fl-modal-card{width:100%;max-width:420px;max-height:85vh;overflow:auto;background:#18222e;border:1px solid #3b4b60;border-radius:18px;padding:18px;box-shadow:0 16px 50px #0008}.fl-set{transition:border-color .16s ease,background .16s ease}.fl-set.is-done{border-color:#4b956d;background:#172b27}.fl-set label{font-size:13px}.fl-set input,.fl-set select{min-width:0}
 @media(max-width:390px){.fl-metrics{grid-template-columns:1fr 1fr}.fl-set .fields{grid-template-columns:1fr 1fr;gap:6px}}
 
 </style></head><body><main><header class="brand"><div class="logo">Fit<span class="accent">Log</span></div><button id="settingsBtn" aria-label="Settings">Settings</button></header>
@@ -48,7 +48,33 @@ const date=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Str
 const today=()=>date(new Date());
 const dayIndex=d=>(d.getDay()+6)%7;
 function planIndex(d){const v=state.scheduleOverrides?.[date(d)];return Number.isInteger(v)&&v>=0&&v<plan.length?v:dayIndex(d)}
-function rescheduleRestDay(){const from=new Date(chosen);from.setHours(12,0,0,0);const oldIndex=planIndex(from);if(!plan[oldIndex]?.ex.length){alert('This is already a recovery day.');return}let target=null;for(let n=1;n<=7;n++){const d=new Date(from);d.setDate(d.getDate()+n);if(!plan[planIndex(d)].ex.length){target=d;break}}if(!target){alert('No recovery day found to swap with.');return}const fromKey=date(from),toKey=date(target);if(!confirm('Make '+fromKey+' a recovery day and move '+plan[oldIndex].title+' to '+toKey+'?'))return;state.scheduleOverrides=state.scheduleOverrides||{};state.scheduleOverrides[fromKey]=planIndex(target);state.scheduleOverrides[toKey]=oldIndex;save();renderWork();alert(plan[oldIndex].title+' moved to '+toKey+'. The rest of your schedule stays unchanged.')}
+function rescheduleRestDay(){
+ const from=new Date(chosen);from.setHours(12,0,0,0);
+ const oldIndex=planIndex(from);
+ if(!plan[oldIndex]?.ex.length){alert('This is already a recovery day.');return}
+ const monday=new Date(from);monday.setDate(monday.getDate()-dayIndex(monday));
+ const weekdayNames=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+ const options=[];
+ for(let n=0;n<7;n++){
+  const d=new Date(monday);d.setDate(monday.getDate()+n);
+  const ix=planIndex(d);
+  if(date(d)!==date(from)&&!plan[ix].ex.length)options.push({date:d,index:ix,day:weekdayNames[n]});
+ }
+ if(!options.length){alert('There are no other recovery days available this week.');return}
+ const modal=document.createElement('div');modal.className='fl-modal';modal.id='flReschedulePicker';
+ modal.innerHTML='<div class="fl-modal-card"><h3>Choose a recovery day</h3><p class="small" style="margin:8px 0 14px">Move '+esc(plan[oldIndex].title)+' to one of this week’s recovery days.</p>'+options.map((o,n)=>'<button class="full" data-reschedule-choice="'+n+'">'+o.day+' · Recovery day</button>').join('')+'<button id="flRescheduleCancel" class="full">Cancel</button></div>';
+ $('work').appendChild(modal);
+ modal.querySelector('#flRescheduleCancel').onclick=()=>modal.remove();
+ modal.onclick=e=>{if(e.target===modal)modal.remove()};
+ modal.querySelectorAll('[data-reschedule-choice]').forEach(btn=>btn.onclick=()=>{
+  const target=options[+btn.dataset.rescheduleChoice],fromKey=date(from),toKey=date(target.date);
+  state.scheduleOverrides=state.scheduleOverrides||{};
+  state.scheduleOverrides[fromKey]=target.index;
+  state.scheduleOverrides[toKey]=oldIndex;
+  save();renderWork();
+  alert(plan[oldIndex].title+' moved to '+target.day+'.');
+ });
+}
 let chosen=new Date();chosen.setHours(12,0,0,0);
 let state={sessions:{},body:[],scheduleOverrides:{}};
 let storageOK=true;
@@ -156,9 +182,9 @@ function fl14prev(name,before,j,k){for(const d of Object.keys(state.sessions).fi
 function fl14status(x,p){if(!x.reps&&!x.kg)return ['Not logged','neutral'];if(!p)return ['First log','info'];const hasR=x.reps!==''&&p.reps!==''&&Number.isFinite(+x.reps)&&Number.isFinite(+p.reps),hasK=x.kg!==''&&p.kg!==''&&Number.isFinite(+x.kg)&&Number.isFinite(+p.kg),sameR=hasR&&+x.reps===+p.reps,sameK=hasK&&+x.kg===+p.kg;if((hasR&&sameK&&+x.reps>+p.reps)||(hasK&&hasR&&+x.kg>+p.kg&&+x.reps>=+p.reps))return ['Improved','good'];if((hasR&&sameK&&+x.reps<+p.reps)||(hasK&&hasR&&+x.kg<+p.kg&&+x.reps<=+p.reps))return ['Regressed','warn'];if((!hasR||sameR)&&(!hasK||sameK)&&(hasR||hasK))return ['Maintained','neutral'];return ['Logged','info']}
 function fl14timer(sec){clearInterval(window.fl14Timer);let left=sec,el=$('fl14timer');if(!el)return;const draw=()=>el.textContent='Rest · '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');draw();window.fl14Timer=setInterval(()=>{left--;if(left<=0){clearInterval(window.fl14Timer);el.textContent='Rest complete';try{navigator.vibrate?.([180,80,180])}catch(e){}return}draw()},1000)}
 function renderWork(){
- const i=planIndex(chosen),p=plan[i],s=session();s.day=i;s.performance=s.performance||{};s.exerciseNames=s.exerciseNames||{};
+ const weekday=dayIndex(chosen),i=planIndex(chosen),p=plan[i],s=session();s.day=i;s.performance=s.performance||{};s.exerciseNames=s.exerciseNames||{};
  const total=p.ex.reduce((a,e)=>a+e.n,0)+1,done=Object.values(s.sets).filter(Boolean).length+(s.cardio?1:0);
- $('work').innerHTML='<div class="row"><span class="muted small">'+esc(date(chosen))+(date(chosen)===today()?' · Today':'')+'</span><button id="now">Today</button></div><div class="days">'+plan.map((v,j)=>'<button data-day="'+j+'" class="'+(j===i?'active':'')+'">'+v.day+'</button>').join('')+'</div><div class="panel hero"><p class="small">Daily plan</p><h2>'+esc(p.title)+'</h2><p>'+esc(p.cardio)+'</p><div class="bar"><i id="flProgressFill" style="width:'+Math.min(100,done/total*100)+'%"></i></div><span id="flProgressCount" class="small">'+done+' / '+total+' completed</span></div>'+
+ $('work').innerHTML='<div class="row"><span class="muted small">'+esc(date(chosen))+(date(chosen)===today()?' · Today':'')+'</span><button id="now">Today</button></div><div class="days">'+plan.map((v,j)=>'<button data-day="'+j+'" class="'+(j===weekday?'active':'')+'">'+v.day+'</button>').join('')+'</div><div class="panel hero"><p class="small">Daily plan</p><h2>'+esc(p.title)+'</h2><p>'+esc(p.cardio)+'</p><div class="bar"><i id="flProgressFill" style="width:'+Math.min(100,done/total*100)+'%"></i></div><span id="flProgressCount" class="small">'+done+' / '+total+' completed</span></div>'+
  (p.ex.length?'<div class="row"><h3>Strength exercises</h3><button id="flReschedule" class="small">Take rest day &amp; move workout</button></div>':'<p>Recovery day. Keep movement relaxed.</p>')+
  p.ex.map((base,j)=>{let name=s.exerciseNames[j]||base.name,e={...base,name},range=(e.reps.match(/\d+/g)||[]).map(Number),high=range[1]||12;
  let sets=Array.from({length:e.n},(_,k)=>{let x=fl14get(s,j,k),prev=fl14prev(name,date(chosen),j,k),st=fl14status(x,prev);return '<div class="fl-set"><div class="row"><b>Set '+(k+1)+'</b><span class="fl-status '+st[1]+'">'+st[0]+'</span></div><div class="fields"><label>Weight (kg)<input type="number" min="0" step="0.5" data-perf="kg" data-j="'+j+'" data-k="'+k+'" value="'+esc(x.kg)+'" placeholder="kg"></label><label>Reps / seconds<input type="number" min="0" step="1" data-perf="reps" data-j="'+j+'" data-k="'+k+'" value="'+esc(x.reps)+'" placeholder="Reps"></label></div><div class="row fl-setbottom"><label>RIR<select data-perf="rir" data-j="'+j+'" data-k="'+k+'"><option value="">—</option>'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'" '+(String(x.rir)===String(n)?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label class="fl-done"><input type="checkbox" data-set="'+j+'-'+k+'" '+(s.sets[j+'-'+k]?'checked':'')+'> Done</label></div><p class="small">'+(prev?'Previous '+esc(prev.date)+': '+esc(prev.kg||'—')+' kg × '+esc(prev.reps||'—'):'No previous set recorded')+'</p></div>'});
