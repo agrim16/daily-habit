@@ -125,7 +125,7 @@ document.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{chosen=new Da
 function tab(t){['work','log','history','settings','profile'].forEach(x=>$(x).hidden=x!==t);document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));if(t==='work')renderWork();if(t==='log')renderLog();if(t==='history')renderHistory();if(t==='settings')renderSettings();if(t==='profile')renderProfile();window.scrollTo(0,0)}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
 const releases='https://github.com/agrim16/daily-habit/releases';
-const currentVersion='1.6.0';
+const currentVersion='1.6.1';
 function newer(a,b){let x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<Math.max(x.length,y.length);i++){if((x[i]||0)!==(y[i]||0))return (x[i]||0)>(y[i]||0)}return false}
 function renderSettings(){
 $('settings').innerHTML='<h1>Settings</h1><div class="panel"><h3>App updates</h3><p class="small">Installed version '+currentVersion+'</p><button id="checkUpdate" class="primary full">Check for updates</button><p id="updateStatus" class="small" style="margin-top:10px"></p><button id="openReleases" class="full">Open releases</button></div><div class="panel"><h3>Data storage</h3><p>Workout and body logs are stored on this device. Clearing app data or uninstalling may erase them.</p></div>';
