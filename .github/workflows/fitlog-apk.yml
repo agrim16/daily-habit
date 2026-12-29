@@ -45,5 +45,5 @@ jobs:
             gh release upload "$TAG" FitLog.apk --clobber
             gh release edit "$TAG" --title "FitLog 1.6.1" --notes "Set-by-set progressive overload, RIR, rest timer, analytics, calendar, weekday-based recovery-day rescheduling with correct weekday tabs, native Android JSON backup export and restore, stable set logging without screen jumps, simplified settings. Automatically debug-signed; update compatibility with previous builds depends on signing key."
           else
-            gh release create "$TAG" FitLog.apk --target "$GITHUB_SHA" --title "FitLog 1.6.0" --notes "Set-by-set progressive overload, RIR, rest timer, analytics, calendar, one-off rest-day rescheduling and native Android JSON backup export and restore, stable set logging without screen jumps, simplified settings. Automatically debug-signed; update compatibility with previous builds depends on signing key."
+            gh release create "$TAG" FitLog.apk --target "$GITHUB_SHA" --title "FitLog 1.6.1" --notes "Set-by-set progressive overload, RIR, rest timer, analytics, calendar, weekday-based recovery-day rescheduling with correct weekday tabs, native Android JSON backup export and restore, stable set logging without screen jumps, simplified settings. Automatically debug-signed; update compatibility with previous builds depends on signing key."
           fi
