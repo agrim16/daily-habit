@@ -56,7 +56,7 @@ try{const raw=localStorage.getItem('fitlog-v1');if(raw)state=JSON.parse(raw);sta
 function save(){try{localStorage.setItem('fitlog-v1',JSON.stringify(state))}catch(e){storageOK=false;alert('Storage unavailable. Changes may not persist.')}}
 function session(){let k=date(chosen);return state.sessions[k]||(state.sessions[k]={sets:{},loads:{},cardio:false,day:planIndex(chosen)})}
 function shift(i){let d=new Date(chosen);d.setDate(d.getDate()-dayIndex(d)+i);chosen=d;renderWork()}
-function progress(){let p=plan[dayIndex(chosen)],s=session(),total=p.ex.reduce((a,e)=>a+e.n,0)+1,done=Object.values(s.sets).filter(Boolean).length+(s.cardio?1:0);return [done,total]}
+function progress(){let p=plan[planIndex(chosen)],s=session(),total=p.ex.reduce((a,e)=>a+e.n,0)+1,done=Object.values(s.sets).filter(Boolean).length+(s.cardio?1:0);return [done,total]}
 function updateProgress(){let [a,b]=progress();$('count').textContent=a+' / '+b+' completed';$('fill').style.width=Math.min(100,a/b*100)+'%'}
 function previous(exercise, before){
   const keys=Object.keys(state.sessions).filter(k=>k<before).sort().reverse();
@@ -67,8 +67,8 @@ function previous(exercise, before){
 }
 function prevLine(e){const p=previous(e.name,date(chosen));return p?'<div class="prev">Last logged · '+esc(p.date)+'<br>'+esc(p.kg?p.kg+' kg':'')+(p.reps?' · '+esc(p.reps):'')+'</div>':''}
 function renderWork(){
-let i=dayIndex(chosen),p=plan[i],s=session(),mon=new Date(chosen);mon.setDate(mon.getDate()-i);
-$('work').innerHTML='<div class="row"><span class="muted small">'+esc(date(chosen))+(date(chosen)===today()?' · Today':'')+'</span><button id="now">Today</button></div><div class="days">'+plan.map((v,j)=>'<button data-day="'+j+'" class="'+(j===i?'active':'')+'">'+v.day+'</button>').join('')+'</div><div class="panel hero"><p class="small">Daily plan</p><h2>'+p.title+'</h2><p>'+p.cardio+'</p><div class="bar"><i id="fill"></i></div><span id="count" class="small"></span></div>'+
+let weekday=dayIndex(chosen),i=planIndex(chosen),p=plan[i],s=session(),mon=new Date(chosen);mon.setDate(mon.getDate()-weekday);
+$('work').innerHTML='<div class="row"><span class="muted small">'+esc(date(chosen))+(date(chosen)===today()?' · Today':'')+'</span><button id="now">Today</button></div><div class="days">'+plan.map((v,j)=>'<button data-day="'+j+'" class="'+(j===weekday?'active':'')+'">'+v.day+'</button>').join('')+'</div><div class="panel hero"><p class="small">Daily plan</p><h2>'+p.title+'</h2><p>'+p.cardio+'</p><div class="bar"><i id="fill"></i></div><span id="count" class="small"></span></div>'+
 (p.ex.length?'<div class="row"><h3>Strength exercises</h3><button id="flReschedule" class="small">Take rest day &amp; move workout</button></div>':'<p>Recovery day. Keep movement relaxed.</p>')+
 p.ex.map((e,j)=>'<div class="exercise"><div class="row"><h3>'+e.name+'</h3><span class="pill">'+e.n+' × '+e.reps+'</span></div>'+prevLine(e)+'<div class="sets">'+Array.from({length:e.n},(_,k)=>{let key=j+'-'+k;return '<label><input type="checkbox" data-set="'+key+'" '+(s.sets[key]?'checked':'')+'>Set '+(k+1)+'</label>'}).join('')+'</div><div class="fields"><label>Load (kg, optional)<input type="number" min="0" step="0.5" inputmode="decimal" data-load="'+j+'-kg" value="'+esc(s.loads[j+'-kg'])+'" placeholder="kg"></label><label>Actual reps / seconds<input type="text" data-load="'+j+'-reps" value="'+esc(s.loads[j+'-reps'])+'" placeholder="e.g. 10, 10, 9"></label></div></div>').join('')+
 '<div class="panel"><h3>Cardio</h3><p>'+p.cardio+'</p><label class="check"><input id="cardio" type="checkbox" '+(s.cardio?'checked':'')+'>Completed</label></div><p class="small">Changes save automatically on this device.</p>';
